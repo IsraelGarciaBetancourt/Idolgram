@@ -1,10 +1,14 @@
 <script setup lang="ts">
 const postId = useRoute().query.publicacion
+const profileUsername = useRoute().query.perfil
 const returnToPost = typeof postId === 'string' && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(postId)
   ? `/p/${postId}`
   : null
+const returnToProfile = typeof profileUsername === 'string' && /^[a-z0-9_]{3,30}$/.test(profileUsername)
+  ? `/idol/${profileUsername}`
+  : null
 const { data: session, refresh } = await useAccount()
-if (session.value?.account) await navigateTo(returnToPost ?? `/idol/${session.value.account.username}`)
+if (session.value?.account) await navigateTo(returnToPost ?? returnToProfile ?? `/idol/${session.value.account.username}`)
 
 const register = ref(false)
 const form = reactive({ email: '', password: '', username: '', displayName: '' })
@@ -27,7 +31,7 @@ async function submitAccount() {
     })
     form.password = ''
     await refresh()
-    await navigateTo(returnToPost ?? `/idol/${username}`)
+    await navigateTo(returnToPost ?? returnToProfile ?? `/idol/${username}`)
   } catch (cause) {
     error.value = accountErrorMessage(cause, 'No se pudo completar la solicitud. Inténtalo de nuevo.')
   } finally {

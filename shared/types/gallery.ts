@@ -25,12 +25,30 @@ export interface ProfileGallery {
   totalPosts: number
 }
 
+export interface FollowState {
+  following: boolean
+  followerCount: number
+  followingCount: number
+}
+
 export interface PostDetail {
   post: PhotoPost
   profile: IdolProfile
 }
 
 export type ProfileSummary = Pick<IdolProfile, 'username' | 'displayName' | 'groupName' | 'avatarUrl' | 'isOfficial'>
+
+export interface FeedPost extends PhotoPost, PostLikeState {
+  author: ProfileSummary
+  commentCount: number
+}
+
+export interface HomeFeed {
+  posts: FeedPost[]
+  nextCursor: string | null
+  activeProfiles: ProfileSummary[]
+  suggestions: ProfileSummary[]
+}
 
 export interface PostComment {
   id: number

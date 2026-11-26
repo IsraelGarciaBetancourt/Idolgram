@@ -11,7 +11,6 @@ export default defineNuxtConfig({
   runtimeConfig: {
     dataDir: './data',
     seedDemo: true,
-    defaultProfile: 'minjae',
     moderatorProfileId: '',
   },
   app: {

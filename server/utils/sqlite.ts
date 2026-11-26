@@ -4,7 +4,7 @@ import { DatabaseSync } from 'node:sqlite'
 import type { H3Event } from 'h3'
 import { demoPosts, demoProfile } from './demo-gallery'
 
-const schemaVersion = 4
+const schemaVersion = 5
 const schema = `
   CREATE TABLE profiles (
     id TEXT PRIMARY KEY NOT NULL,
@@ -159,6 +159,16 @@ async function openDatabase(event: H3Event) {
       if (lockedVersion < 2) db.exec(accountSchema)
       if (lockedVersion < 3) db.exec(interactionSchema)
       if (lockedVersion < 4) db.exec('ALTER TABLE profiles ADD COLUMN is_official INTEGER NOT NULL DEFAULT 0 CHECK (is_official IN (0, 1))')
+      if (lockedVersion < 5) db.exec(`
+        CREATE TABLE profile_follows (
+          follower_id TEXT NOT NULL REFERENCES accounts(profile_id) ON DELETE CASCADE,
+          followed_id TEXT NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+          created_at TEXT NOT NULL,
+          PRIMARY KEY (follower_id, followed_id),
+          CHECK (follower_id <> followed_id)
+        ) STRICT;
+        CREATE INDEX profile_follows_followed_idx ON profile_follows (followed_id, follower_id);
+      `)
       db.exec(`PRAGMA user_version = ${schemaVersion}`)
       db.exec('COMMIT')
     } catch (error) {

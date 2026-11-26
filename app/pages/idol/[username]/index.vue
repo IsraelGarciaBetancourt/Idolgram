@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Check, Images, Link2 } from '@lucide/vue'
-import type { ProfileGallery } from '#shared/types/gallery'
+import type { FollowState, ProfileGallery } from '#shared/types/gallery'
 
 definePageMeta({ key: route => route.path, mobileProfile: true })
 
@@ -17,6 +17,12 @@ if (!gallery.value) {
 
 const profile = computed(() => gallery.value!.profile)
 const { data: session } = await useAccount()
+const { data: follows, error: followsError, refresh: refreshFollows } = await useFetch<FollowState>(
+  `/api/profiles/${encodeURIComponent(username)}/follow`,
+)
+watch(() => session.value?.account?.id, () => refreshFollows())
+onMounted(() => refreshFollows())
+const numberFormat = new Intl.NumberFormat('es')
 const isOwnProfile = computed(() => session.value?.account?.id === profile.value.id)
 const groupAndRole = computed(() => [profile.value.groupName, profile.value.role].filter(Boolean).join(' · '))
 
@@ -73,7 +79,13 @@ async function updateOfficial() {
         <ProfileAvatar class="profile-avatar" :src="profile.avatarUrl" />
         <div class="profile-summary">
           <p class="profile-name">{{ profile.displayName }}</p>
-          <p class="profile-stat"><strong>{{ gallery.totalPosts }}</strong> {{ gallery.totalPosts === 1 ? 'publicación' : 'publicaciones' }}</p>
+          <div class="profile-stats">
+            <p class="profile-stat"><strong>{{ numberFormat.format(gallery.totalPosts) }}</strong> {{ gallery.totalPosts === 1 ? 'publicación' : 'publicaciones' }}</p>
+            <template v-if="follows">
+              <NuxtLink class="profile-stat" :to="`/idol/${profile.username}/seguidores`"><strong>{{ numberFormat.format(follows.followerCount) }}</strong> seguidores</NuxtLink>
+              <NuxtLink class="profile-stat" :to="`/idol/${profile.username}/seguidos`"><strong>{{ numberFormat.format(follows.followingCount) }}</strong> seguidos</NuxtLink>
+            </template>
+          </div>
         </div>
         <div v-if="groupAndRole || profile.bio" class="profile-about">
           <p v-if="groupAndRole" class="profile-role">{{ groupAndRole }}</p>
@@ -82,6 +94,8 @@ async function updateOfficial() {
         <div class="profile-controls">
           <div class="profile-actions">
             <NuxtLink v-if="isOwnProfile" to="/ajustes/perfil" class="share-button">Editar perfil</NuxtLink>
+            <FollowButton v-else-if="follows" :username="profile.username" :following="follows.following" @change="follows = $event" />
+            <button v-else-if="followsError" class="share-button" type="button" @click="refreshFollows()">Reintentar seguimiento</button>
             <button v-if="session?.canModerate" class="share-button" type="button" :disabled="moderationPending" @click="updateOfficial">
               {{ profile.isOfficial ? 'Quitar identificación oficial' : 'Identificar como oficial' }}
             </button>

@@ -4,7 +4,9 @@ import type { PostDetail, ProfileGallery } from '#shared/types/gallery'
 
 definePageMeta({ key: route => route.path })
 
-const id = String(useRoute().params.id)
+const route = useRoute()
+const id = String(route.params.id)
+const fromHome = route.query.origen === 'inicio'
 const { data: detail, error } = await useFetch<PostDetail>(`/api/posts/${encodeURIComponent(id)}`)
 
 if (!detail.value) {
@@ -22,7 +24,8 @@ const dateFormat = new Intl.DateTimeFormat('es', { dateStyle: 'long', timeZone: 
 const dateLabel = computed(() => dateFormat.format(new Date(detail.value!.post.publishedAt)))
 
 function closePhoto() {
-  router.push(profilePath.value)
+  if (fromHome && router.options.history.state.back === '/') router.back()
+  else void router.push(fromHome ? '/' : profilePath.value)
 }
 
 function closeOnBackdrop(event: MouseEvent) {
@@ -32,7 +35,7 @@ function closeOnBackdrop(event: MouseEvent) {
 function afterDelete() {
   const username = detail.value!.profile.username
   clearNuxtData(`profile:${username}`)
-  void router.replace(profilePath.value)
+  void router.replace(fromHome ? '/' : profilePath.value)
 }
 
 onMounted(() => {
@@ -69,7 +72,7 @@ useSeoMeta({
     </div>
 
     <dialog ref="dialog" class="photo-dialog" aria-labelledby="photo-author" @cancel.prevent="closePhoto" @click="closeOnBackdrop">
-      <button class="photo-close" type="button" aria-label="Cerrar foto y volver al perfil" @click="closePhoto">
+      <button class="photo-close" type="button" :aria-label="fromHome ? 'Cerrar foto y volver al inicio' : 'Cerrar foto y volver al perfil'" @click="closePhoto">
         <X :size="25" aria-hidden="true" />
       </button>
       <article class="photo-modal-card">
