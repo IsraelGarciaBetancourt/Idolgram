@@ -3,7 +3,7 @@ import { Heart, MessageCircle, Trash2 } from '@lucide/vue'
 import { commentMaxLength } from '#shared/types/gallery'
 import type { PostComment, PostInteractions, PostLikeState } from '#shared/types/gallery'
 
-const { postId, compact } = defineProps<{ postId: string, compact?: boolean }>()
+const { postId, compact, openComments } = defineProps<{ postId: string, compact?: boolean, openComments?: boolean }>()
 const emit = defineEmits<{ deleted: [] }>()
 const { data: session } = await useAccount()
 const account = computed(() => session.value?.account)
@@ -11,7 +11,7 @@ const url = `/api/posts/${encodeURIComponent(postId)}`
 const { data: interactions, error: loadError, refresh } = await useFetch<PostInteractions>(`${url}/interactions`, {
   deep: true,
 })
-const commentsOpen = ref(false)
+const commentsOpen = ref(Boolean(openComments))
 const commentsId = useId()
 const commentInputId = useId()
 const draft = ref('')

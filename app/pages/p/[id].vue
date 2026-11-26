@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowLeft, ChevronUp, X } from '@lucide/vue'
+import { ArrowLeft, ChevronLeft, ChevronRight, ChevronUp, X } from '@lucide/vue'
 import type { PostDetail, ProfileGallery } from '#shared/types/gallery'
 
 definePageMeta({ key: route => route.path, mobileViewer: true })
@@ -39,7 +39,23 @@ const selectedIndex = collection.value.findIndex(post => post.id === id)
 const batchSize = 8
 const range = reactive({ start: selectedIndex, end: selectedIndex + batchSize })
 const visiblePosts = computed(() => collection.value.slice(range.start, range.end))
+const previousPost = computed(() => collection.value[selectedIndex - 1])
+const nextPost = computed(() => collection.value[selectedIndex + 1])
+
+function changePost(postId: string) {
+  void router.replace({ path: `/p/${postId}`, query: { ...route.query, comentarios: undefined } })
+}
+
+function handleKeys(event: KeyboardEvent) {
+  if (!desktop.value || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
+  if (event.target instanceof HTMLElement && event.target.closest('input, textarea, select, [contenteditable="true"]')) return
+  if (event.key === 'ArrowLeft' && previousPost.value) changePost(previousPost.value.id)
+  if (event.key === 'ArrowRight' && nextPost.value) changePost(nextPost.value.id)
+}
+
 const loadTrigger = useTemplateRef<HTMLElement>('loadTrigger')
+const earlierTrigger = useTemplateRef<HTMLElement>('earlierTrigger')
+const loadingEarlier = ref(false)
 let viewport: MediaQueryList | undefined
 
 function closePhoto(event?: MouseEvent) {
@@ -83,14 +99,34 @@ function syncViewport() {
 }
 
 onMounted(() => {
-  viewport = window.matchMedia('(min-width: 721px)')
+  window.addEventListener('keydown', handleKeys)
+  viewport = window.matchMedia('(min-width: 721px) and (min-height: 600px)')
   syncViewport()
   viewport.addEventListener('change', syncViewport)
 })
-onBeforeUnmount(() => viewport?.removeEventListener('change', syncViewport))
+onBeforeUnmount(() => {
+  viewport?.removeEventListener('change', syncViewport)
+  window.removeEventListener('keydown', handleKeys)
+})
 
 watch(desktop, () => {
   if (desktop.value && dialog.value && !dialog.value.open) dialog.value.showModal()
+}, { flush: 'post' })
+
+watch(earlierTrigger, (el, _, onCleanup) => {
+  if (!el || !('IntersectionObserver' in window)) return
+  const observer = new IntersectionObserver(async ([entry]) => {
+    if (!entry?.isIntersecting || loadingEarlier.value || range.start <= 0) return
+    loadingEarlier.value = true
+    const anchor = document.getElementById(`foto-${collection.value[range.start]?.id}`)
+    const top = anchor?.getBoundingClientRect().top ?? 0
+    range.start = Math.max(0, range.start - batchSize)
+    await nextTick()
+    if (anchor) window.scrollBy(0, anchor.getBoundingClientRect().top - top)
+    loadingEarlier.value = false
+  }, { rootMargin: '120px 0px' })
+  observer.observe(el)
+  onCleanup(() => observer.disconnect())
 }, { flush: 'post' })
 
 watch(loadTrigger, (el, _, onCleanup) => {
@@ -124,8 +160,9 @@ useSeoMeta({
           <ChevronUp :size="22" aria-hidden="true" />
         </button>
       </header>
+      <div v-if="range.start > 0" ref="earlierTrigger" class="photo-stream-more"><button class="account-text-button" type="button" @click="showEarlier">Ver fotos anteriores</button></div>
       <MobilePhotoCard v-for="post in visiblePosts" :key="post.id" :post="post" :author="detail.profile"
-        :selected="post.id === id" @deleted="afterDelete" />
+        :selected="post.id === id" :open-comments="post.id === id && route.query.comentarios === '1'" @deleted="afterDelete" />
       <div v-if="range.end < collection.length" ref="loadTrigger" class="photo-stream-more">
         <button class="share-button" type="button" @click="range.end += batchSize">Ver más fotos</button>
       </div>
@@ -155,8 +192,17 @@ useSeoMeta({
       <button class="photo-close" type="button" aria-label="Cerrar publicación" @click="closePhoto()">
         <X :size="25" aria-hidden="true" />
       </button>
+      <button v-if="previousPost" type="button" class="photo-nav photo-nav--previous" aria-label="Publicación anterior" @click="changePost(previousPost.id)">
+        <ChevronLeft :size="24" aria-hidden="true" />
+      </button>
+      <button v-if="nextPost" type="button" class="photo-nav photo-nav--next" aria-label="Publicación siguiente" @click="changePost(nextPost.id)">
+        <ChevronRight :size="24" aria-hidden="true" />
+      </button>
       <article class="photo-modal-card">
         <figure class="photo-modal-image">
+          <span class="photo-blur-background" aria-hidden="true">
+            <img :src="detail.post.thumbnailUrl" alt="" loading="lazy" decoding="async">
+          </span>
           <img :src="detail.post.imageUrl" :alt="detail.post.altText" fetchpriority="high">
         </figure>
         <div class="photo-modal-info">

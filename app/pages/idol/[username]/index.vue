@@ -16,6 +16,9 @@ if (!gallery.value) {
   throw createError({ statusCode: error.value?.statusCode ?? 500, fatal: true })
 }
 
+const { restore } = usePhotoReturn(gallery)
+onMounted(() => { restore() })
+
 const profile = computed(() => gallery.value!.profile)
 const { data: session } = await useAccount()
 const { data: follows, error: followsError, refresh: refreshFollows } = await useFetch<FollowState>(

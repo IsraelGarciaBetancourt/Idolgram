@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { photoMaxBytes, photoTypes } from '#shared/types/account'
+import { photoAccept, preparePhoto } from '~/composables/preparePhoto'
 
 const { data: session, refresh } = await useAccount()
 const account = session.value?.account
@@ -19,7 +19,7 @@ const avatarError = ref('')
 const avatarMessage = ref('')
 const avatarPending = ref(false)
 
-function selectAvatar(event: Event) {
+async function selectAvatar(event: Event) {
   const input = event.target as HTMLInputElement
   const file = input.files?.[0]
   if (!file) return
@@ -28,13 +28,17 @@ function selectAvatar(event: Event) {
   avatarFile.value = undefined
   avatarError.value = ''
   avatarMessage.value = ''
-  if (!photoTypes.includes(file.type) || !file.size || file.size > photoMaxBytes) {
-    avatarError.value = 'Selecciona una foto JPEG, PNG o WebP de hasta 10 MB.'
+  avatarPending.value = true
+  try {
+    const prepared = await preparePhoto(file)
+    avatarFile.value = prepared
+    avatarPreview.value = URL.createObjectURL(prepared)
+  } catch (cause) {
+    avatarError.value = cause instanceof Error ? cause.message : 'No se pudo preparar la foto.'
     input.value = ''
-    return
+  } finally {
+    avatarPending.value = false
   }
-  avatarFile.value = file
-  avatarPreview.value = URL.createObjectURL(file)
 }
 
 async function saveAvatar() {
@@ -89,7 +93,7 @@ useSeoMeta({ title: 'Editar perfil · Idolgram' })
         <ProfileAvatar class="edit-avatar" :src="avatarPreview || session?.account?.avatarUrl || null" />
         <label>
           Foto de perfil
-          <input type="file" :accept="photoTypes.join(',')" @change="selectAvatar">
+          <input type="file" :accept="photoAccept" @change="selectAvatar">
           <small>JPEG, PNG o WebP. Máximo 10 MB. La foto se recortará en forma cuadrada.</small>
         </label>
         <p v-if="avatarError" class="account-error" role="alert">{{ avatarError }}</p>

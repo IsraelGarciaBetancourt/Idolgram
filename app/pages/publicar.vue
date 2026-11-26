@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { photoMaxBytes, photoTypes } from '#shared/types/account'
+import { photoAccept, preparePhoto } from '~/composables/preparePhoto'
 
 const { data: session } = await useAccount()
 if (!session.value?.account) await navigateTo('/cuenta')
@@ -13,7 +13,7 @@ const pending = ref(false)
 const progress = ref<number>()
 let request: XMLHttpRequest | undefined
 
-function selectPhoto(event: Event) {
+async function selectPhoto(event: Event) {
   const field = event.target as HTMLInputElement
   const file = field.files?.[0]
   if (!file) return
@@ -22,17 +22,23 @@ function selectPhoto(event: Event) {
   preview.value = ''
   photo.value = undefined
 
-  if (file.size > photoMaxBytes || file.size === 0 || !photoTypes.includes(file.type)) {
-    error.value = 'Selecciona una foto JPEG, PNG o WebP de hasta 10 MB.'
+  let prepared: File
+  pending.value = true
+  try {
+    prepared = await preparePhoto(file)
+  } catch (cause) {
+    error.value = cause instanceof Error ? cause.message : 'No se pudo preparar la foto.'
     field.value = ''
     return
+  } finally {
+    pending.value = false
   }
 
   uploadId.value = Array.from(crypto.getRandomValues(new Uint8Array(16)), byte =>
     byte.toString(16).padStart(2, '0'),
   ).join('')
-  photo.value = file
-  preview.value = URL.createObjectURL(file)
+  photo.value = prepared
+  preview.value = URL.createObjectURL(prepared)
 }
 
 function sendPhoto(form: FormData) {
@@ -95,14 +101,14 @@ useSeoMeta({ title: 'Publicar foto · Idolgram' })
       <fieldset :disabled="pending">
         <label>
           Foto
-          <input type="file" :accept="photoTypes.join(',')" required @change="selectPhoto">
-          <small>JPEG, PNG o WebP. Máximo 10 MB.</small>
+          <input type="file" :accept="photoAccept" required @change="selectPhoto">
+          <small>JPEG, PNG, WebP o HEIC. Máximo 10 MB.</small>
         </label>
         <img v-if="preview" class="publish-preview" :src="preview" alt="Vista previa de la foto">
         <label>Descripción <textarea v-model="caption" rows="3" maxlength="1000" /></label>
         <div v-if="pending" class="publish-progress">
           <progress v-if="progress !== undefined && progress < 100" :value="progress" max="100" aria-label="Progreso de subida" />
-          <span role="status">{{ progress === 100 ? 'Procesando foto…' : 'Subiendo foto…' }}</span>
+          <span role="status">{{ progress === undefined ? 'Preparando foto…' : progress === 100 ? 'Procesando foto…' : 'Subiendo foto…' }}</span>
         </div>
         <p v-if="error" class="account-error" role="alert">{{ error }}</p>
         <button class="account-primary" type="submit" :disabled="!photo">Publicar foto</button>

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { IdolProfile, PhotoPost } from '#shared/types/gallery'
 
-const props = defineProps<{ post: PhotoPost, author: IdolProfile, selected?: boolean }>()
+const props = defineProps<{ post: PhotoPost, author: IdolProfile, selected?: boolean, openComments?: boolean }>()
 const emit = defineEmits<{ deleted: [id: string] }>()
 const card = useTemplateRef<HTMLElement>('card')
 const showInteractions = ref(Boolean(props.selected))
@@ -36,12 +36,15 @@ onBeforeUnmount(() => observer?.disconnect())
       </NuxtLink>
     </header>
     <figure class="mobile-photo-media">
+      <span class="photo-blur-background" aria-hidden="true">
+        <img :src="post.thumbnailUrl" alt="" loading="lazy" decoding="async">
+      </span>
       <img :src="post.imageUrl" :alt="post.altText" decoding="async"
         :loading="selected ? 'eager' : 'lazy'" :fetchpriority="selected ? 'high' : undefined">
     </figure>
     <div class="mobile-photo-details">
       <div class="mobile-photo-actions">
-        <PostInteractions v-if="showInteractions" :post-id="post.id" compact @deleted="emit('deleted', post.id)" />
+        <PostInteractions v-if="showInteractions" :post-id="post.id" :open-comments="openComments" compact @deleted="emit('deleted', post.id)" />
       </div>
       <p v-if="post.caption" class="feed-caption">{{ post.caption }}</p>
       <time :datetime="post.publishedAt">{{ dates.format(new Date(post.publishedAt)) }}</time>

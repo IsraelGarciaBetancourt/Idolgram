@@ -2,6 +2,7 @@
 import { House, LogIn, Plus, Search, UserRound } from '@lucide/vue'
 
 defineProps<{ home?: boolean }>()
+const route = useRoute()
 const base = useRuntimeConfig().app.baseURL
 const { data: session } = await useAccount()
 </script>
@@ -17,14 +18,14 @@ const { data: session } = await useAccount()
         <Plus :size="22" aria-hidden="true" />
       </NuxtLink>
       <nav class="account-nav" aria-label="Navegación principal">
-        <NuxtLink v-if="home" to="/"><House :size="20" aria-hidden="true" /><span>Inicio</span></NuxtLink>
-        <NuxtLink to="/buscar"><Search v-if="home" :size="20" aria-hidden="true" /><span>Buscar</span></NuxtLink>
+        <NuxtLink to="/" :aria-current="route.path === '/' ? 'page' : undefined"><House :size="20" aria-hidden="true" /><span>Inicio</span></NuxtLink>
+        <NuxtLink to="/buscar" :aria-current="route.path === '/buscar' ? 'page' : undefined"><Search :size="20" aria-hidden="true" /><span>Buscar</span></NuxtLink>
         <template v-if="session?.account">
-          <NuxtLink :to="`/idol/${session.account.username}`"><UserRound v-if="home" :size="20" aria-hidden="true" /><span>Mi perfil</span></NuxtLink>
-          <NuxtLink to="/publicar" class="account-publish-link"><Plus v-if="home" :size="20" aria-hidden="true" /><span>Publicar</span></NuxtLink>
+          <NuxtLink :to="`/idol/${session.account.username}`" :aria-current="route.path === `/idol/${session.account.username}` ? 'page' : undefined"><UserRound :size="20" aria-hidden="true" /><span>Mi perfil</span></NuxtLink>
+          <NuxtLink to="/publicar" class="account-publish-link" :aria-current="route.path === '/publicar' ? 'page' : undefined"><Plus :size="20" aria-hidden="true" /><span>Publicar</span></NuxtLink>
           <SignOutButton />
         </template>
-        <NuxtLink v-else to="/cuenta"><LogIn v-if="home" :size="20" aria-hidden="true" /><span>Iniciar sesión</span></NuxtLink>
+        <NuxtLink v-else to="/cuenta"><LogIn :size="20" aria-hidden="true" /><span>Iniciar sesión</span></NuxtLink>
       </nav>
     </div>
   </header>

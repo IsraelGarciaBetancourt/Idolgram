@@ -14,11 +14,12 @@ const paginationError = ref(false)
 const formatDate = new Intl.DateTimeFormat('es', { dateStyle: 'medium', timeZone: 'UTC' })
 const formatCount = new Intl.NumberFormat('es')
 
-onMounted(() => { refresh() })
+const { restore } = usePhotoReturn(feed)
+onMounted(async () => { if (!await restore()) await refresh() })
 watch(() => session.value?.account?.id, () => { refresh() })
 
-function postLink(post: FeedPost) {
-  return { path: `/p/${post.id}`, query: { origen: 'inicio' } }
+function postLink(post: FeedPost, comments = false) {
+  return { path: `/p/${post.id}`, query: { origen: 'inicio', comentarios: comments ? '1' : undefined } }
 }
 
 async function toggleLike(post: FeedPost) {
@@ -109,6 +110,9 @@ async function loadMore() {
               <time :datetime="post.publishedAt">{{ formatDate.format(new Date(post.publishedAt)) }}</time>
             </header>
             <NuxtLink :to="postLink(post)" class="feed-photo" :prefetch="false">
+              <span class="photo-blur-background" aria-hidden="true">
+                <img :src="post.thumbnailUrl" alt="" loading="lazy" decoding="async">
+              </span>
               <img :src="post.imageUrl" :alt="post.altText" :loading="index === 0 ? 'eager' : 'lazy'"
                 :fetchpriority="index === 0 ? 'high' : undefined" decoding="async">
             </NuxtLink>
@@ -126,7 +130,7 @@ async function loadMore() {
                   <Heart :size="20" aria-hidden="true" />
                   <span>{{ formatCount.format(post.likeCount) }}</span>
                 </NuxtLink>
-                <NuxtLink :to="postLink(post)" class="feed-icon-link" :aria-label="`Comentarios, ${formatCount.format(post.commentCount)}`" :prefetch="false">
+                <NuxtLink :to="postLink(post, true)" class="feed-icon-link" :aria-label="`Comentarios, ${formatCount.format(post.commentCount)}`" :prefetch="false">
                   <MessageCircle :size="20" aria-hidden="true" />
                   <span>{{ formatCount.format(post.commentCount) }}</span>
                 </NuxtLink>
