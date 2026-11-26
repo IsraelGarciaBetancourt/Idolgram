@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#100e17">
+    <title>Sin conexión · Idolgram</title>
+    <style>
+      * { box-sizing: border-box; }
+      body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px; background: #0d0e12; color: #f5f5f6; font: 16px/1.6 system-ui, sans-serif; }
+      main { max-width: 400px; }
+      .brand { display: flex; align-items: center; gap: 10px; font-size: 1.25rem; font-weight: 700; }
+      .brand img { width: 36px; height: 36px; border-radius: 10px; }
+      h1 { font-size: 1.6rem; line-height: 1.2; }
+      p { color: #c5c3ce; }
+      button { margin-top: 12px; padding: 12px 20px; border: 0; border-radius: 8px; background: #ddfa9d; color: #20182b; font: inherit; font-weight: 700; cursor: pointer; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div class="brand"><img id="logo" alt="" width="36" height="36"> Idolgram</div>
+      <h1>Sin conexión</h1>
+      <p>Comprueba tu conexión e inténtalo de nuevo para abrir Idolgram.</p>
+      <button type="button" onclick="location.reload()">Volver a intentar</button>
+    </main>
+    <script>
+      const worker = navigator.serviceWorker?.controller
+      if (worker) document.getElementById('logo').src = new URL('icons/idolgram-logo-96.png', worker.scriptURL).href
+    </script>
+  </body>
+</html>

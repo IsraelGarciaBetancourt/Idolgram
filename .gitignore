@@ -1,0 +1,8 @@
+.DS_Store
+node_modules/
+.nuxt/
+.output/
+.env
+.env.*
+!.env.example
+/data/

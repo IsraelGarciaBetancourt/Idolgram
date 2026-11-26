@@ -1,0 +1,17 @@
+{
+  "id": "./",
+  "name": "Idolgram",
+  "short_name": "Idolgram",
+  "description": "Comparte fotos y descubre perfiles de idols.",
+  "lang": "es",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0d0e12",
+  "theme_color": "#100e17",
+  "icons": [
+    { "src": "icons/idolgram-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/idolgram-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/idolgram-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

@@ -1,0 +1,17 @@
+services:
+  idolgram:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment:
+      NUXT_SEED_DEMO: ${NUXT_SEED_DEMO:-true}
+      NUXT_DEFAULT_PROFILE: ${NUXT_DEFAULT_PROFILE:-minjae}
+      NUXT_MODERATOR_PROFILE_ID: ${NUXT_MODERATOR_PROFILE_ID:-}
+    volumes:
+      - idolgram-data:/app/data
+    expose:
+      - "3000"
+
+volumes:
+  idolgram-data:
