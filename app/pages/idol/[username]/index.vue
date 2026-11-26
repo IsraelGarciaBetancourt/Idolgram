@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { Check, Images, Link2 } from '@lucide/vue'
+import { ArrowLeft, Check, Grid3X3, Link2 } from '@lucide/vue'
 import type { FollowState, ProfileGallery } from '#shared/types/gallery'
 
 definePageMeta({ key: route => route.path, mobileProfile: true })
 
 const route = useRoute()
+const router = useRouter()
 const username = String(route.params.username)
 const { data: gallery, error } = await useFetch<ProfileGallery>(
   `/api/profiles/${encodeURIComponent(username)}`,
@@ -38,6 +39,15 @@ const moderationPending = ref(false)
 const moderationError = ref('')
 const shareUrl = ref('')
 const shareInput = useTemplateRef<HTMLInputElement>('shareInput')
+
+function goBack(event: MouseEvent) {
+  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+  const previous = router.options.history.state.back
+  if (typeof previous === 'string' && previous.startsWith('/') && !previous.startsWith('//') && !previous.startsWith('/p/')) {
+    event.preventDefault()
+    router.back()
+  }
+}
 
 async function copyProfileLink() {
   const url = new URL(route.path, window.location.origin).href
@@ -75,7 +85,13 @@ async function updateOfficial() {
   <main v-if="gallery" id="contenido" class="page-width profile-page public-profile">
     <section class="profile-card" aria-labelledby="profile-title">
       <div class="profile-card-content profile-info">
-        <h1 id="profile-title" class="profile-title">@{{ profile.username }} <OfficialBadge v-if="profile.isOfficial" /></h1>
+        <div class="profile-identity">
+          <NuxtLink to="/buscar" class="app-icon-action profile-back" aria-label="Volver" @click="goBack">
+            <ArrowLeft :size="22" aria-hidden="true" />
+          </NuxtLink>
+          <h1 id="profile-title" class="profile-title">@{{ profile.username }} <OfficialBadge v-if="profile.isOfficial" /></h1>
+          <div v-if="isOwnProfile" class="profile-sign-out"><SignOutButton /></div>
+        </div>
         <ProfileAvatar class="profile-avatar" :src="profile.avatarUrl" />
         <div class="profile-summary">
           <p class="profile-name">{{ profile.displayName }}</p>
@@ -122,17 +138,18 @@ async function updateOfficial() {
 
     <section class="gallery-section" aria-labelledby="gallery-title">
       <div class="gallery-heading">
-        <h2 id="gallery-title"><Images :size="23" :stroke-width="1.7" aria-hidden="true" /> Publicaciones</h2>
+        <h2 id="gallery-title"><Grid3X3 :size="20" :stroke-width="1.8" aria-hidden="true" /> Publicaciones</h2>
       </div>
       <ul v-if="gallery.posts.length" class="photo-grid" role="list">
         <li v-for="(post, index) in gallery.posts" :key="post.id">
-          <NuxtLink :to="`/p/${post.id}`" class="photo-tile">
+          <NuxtLink :to="`/p/${post.id}`" class="photo-tile" :prefetch="false">
             <img
               :src="post.thumbnailUrl"
               :alt="post.altText"
               width="340"
               height="340"
               :loading="index < 3 ? 'eager' : 'lazy'"
+              :fetchpriority="index === 0 ? 'high' : undefined"
               decoding="async"
             >
             <span v-if="post.caption" class="photo-caption" aria-hidden="true">{{ post.caption }}</span>

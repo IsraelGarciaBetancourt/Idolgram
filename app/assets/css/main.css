@@ -1189,41 +1189,6 @@ button {
 }
 
 @media (max-width: 720px) {
-  .site-header--profile {
-    position: fixed;
-    z-index: 5;
-    inset: auto 0 0;
-    padding-bottom: env(safe-area-inset-bottom);
-    border-top: 1px solid var(--line);
-    border-bottom: 0;
-    background: var(--surface);
-  }
-
-  .site-header--profile .site-header-inner {
-    width: calc(100% - 24px);
-    min-height: 57px;
-  }
-
-  .site-header--profile .brand span {
-    display: none;
-  }
-
-  .site-header--profile .brand-icon {
-    width: 32px;
-    height: 32px;
-  }
-
-  .site-header--profile .account-nav {
-    flex-wrap: nowrap;
-    column-gap: clamp(6px, 2.5vw, 16px);
-    padding-inline-start: 8px;
-  }
-
-  .site-header--profile .account-publish-link {
-    padding-inline: 8px;
-    border-color: var(--lilac);
-  }
-
   .public-profile {
     padding-top: 0;
     padding-bottom: calc(69px + env(safe-area-inset-bottom));
@@ -1628,38 +1593,6 @@ button {
     width: 44px;
     height: 44px;
     place-items: center;
-    color: var(--lime);
-  }
-
-  .site-header--feed .account-nav {
-    position: fixed;
-    z-index: 5;
-    inset: auto 0 0;
-    flex-wrap: nowrap;
-    align-items: stretch;
-    justify-content: space-evenly;
-    gap: 2px;
-    padding: 4px 6px calc(5px + env(safe-area-inset-bottom));
-    border-top: 1px solid var(--line);
-    background: var(--surface);
-    font-size: .6875rem;
-  }
-
-  .site-header--feed .account-nav > :is(a, button) {
-    display: grid;
-    flex: 1;
-    min-height: 45px;
-    justify-items: center;
-    align-content: center;
-    gap: 2px;
-    border-radius: 7px;
-  }
-
-  .site-header--feed .account-nav .account-publish-link {
-    display: none;
-  }
-
-  .site-header--feed .account-nav .router-link-exact-active {
     color: var(--lime);
   }
 

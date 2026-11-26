@@ -13,6 +13,7 @@ useHead({
 <template>
   <a class="skip-link" href="#contenido">Saltar al contenido</a>
   <NuxtRouteAnnouncer />
-  <BrandHeader :home="route.meta.homeFeed === true" :class="{ 'site-header--profile': route.meta.mobileProfile }" />
+  <BrandHeader :home="route.meta.homeFeed === true" :class="{ 'site-header--custom-mobile': route.meta.mobileProfile || route.meta.mobileSearch || route.meta.mobileViewer }" />
+  <MobileNavigation v-if="!route.meta.mobileViewer" />
   <NuxtPage />
 </template>

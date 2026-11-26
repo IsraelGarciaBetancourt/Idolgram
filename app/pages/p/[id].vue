@@ -1,12 +1,11 @@
 <script setup lang="ts">
-import { X } from '@lucide/vue'
+import { ArrowLeft, ChevronUp, X } from '@lucide/vue'
 import type { PostDetail, ProfileGallery } from '#shared/types/gallery'
 
-definePageMeta({ key: route => route.path })
+definePageMeta({ key: route => route.path, mobileViewer: true })
 
 const route = useRoute()
 const id = String(route.params.id)
-const fromHome = route.query.origen === 'inicio'
 const { data: detail, error } = await useFetch<PostDetail>(`/api/posts/${encodeURIComponent(id)}`)
 
 if (!detail.value) {
@@ -23,24 +22,85 @@ const profilePath = computed(() => `/idol/${detail.value!.profile.username}`)
 const dateFormat = new Intl.DateTimeFormat('es', { dateStyle: 'long', timeZone: 'UTC' })
 const dateLabel = computed(() => dateFormat.format(new Date(detail.value!.post.publishedAt)))
 
-function closePhoto() {
-  if (fromHome && router.options.history.state.back === '/') router.back()
-  else void router.push(fromHome ? '/' : profilePath.value)
+const fromHome = route.query.origen === 'inicio'
+const fromDiscovery = route.query.origen === 'buscar'
+const returnTo = computed(() => {
+  if (fromHome) return { path: '/' }
+  if (fromDiscovery) return { path: '/buscar', query: { q: route.query.q, vista: route.query.vista } }
+  return { path: profilePath.value }
+})
+
+const desktop = ref(false)
+const collection = computed(() => {
+  const posts = gallery.value?.posts
+  return posts?.some(post => post.id === id) ? posts : [detail.value!.post]
+})
+const selectedIndex = collection.value.findIndex(post => post.id === id)
+const batchSize = 8
+const range = reactive({ start: selectedIndex, end: selectedIndex + batchSize })
+const visiblePosts = computed(() => collection.value.slice(range.start, range.end))
+const loadTrigger = useTemplateRef<HTMLElement>('loadTrigger')
+let viewport: MediaQueryList | undefined
+
+function closePhoto(event?: MouseEvent) {
+  if (event && (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)) return
+  event?.preventDefault()
+  const previous = router.options.history.state.back
+  if (previous === router.resolve(returnTo.value).fullPath) router.back()
+  else void router.push(returnTo.value)
 }
 
 function closeOnBackdrop(event: MouseEvent) {
   if (event.target === dialog.value) closePhoto()
 }
 
-function afterDelete() {
-  const username = detail.value!.profile.username
-  clearNuxtData(`profile:${username}`)
-  void router.replace(fromHome ? '/' : profilePath.value)
+function afterDelete(deletedId = id) {
+  const previousCount = collection.value.length
+  if (gallery.value) {
+    const posts = gallery.value.posts.filter(post => post.id !== deletedId)
+    gallery.value = { ...gallery.value, posts, totalPosts: posts.length }
+  }
+  if (deletedId === id) {
+    clearNuxtData(`profile:${detail.value!.profile.username}`)
+    void router.replace(returnTo.value)
+  } else if (collection.value.length < previousCount) {
+    range.end--
+  }
+}
+
+async function showEarlier() {
+  const previous = collection.value[range.start - 1]
+  if (!previous) return
+  range.start = Math.max(0, range.start - batchSize)
+  await nextTick()
+  const card = document.getElementById(`foto-${previous.id}`)
+  card?.focus({ preventScroll: true })
+  card?.scrollIntoView({ block: 'start', behavior: 'instant' })
+}
+
+function syncViewport() {
+  desktop.value = viewport?.matches ?? false
 }
 
 onMounted(() => {
-  dialog.value?.showModal()
+  viewport = window.matchMedia('(min-width: 721px)')
+  syncViewport()
+  viewport.addEventListener('change', syncViewport)
 })
+onBeforeUnmount(() => viewport?.removeEventListener('change', syncViewport))
+
+watch(desktop, () => {
+  if (desktop.value && dialog.value && !dialog.value.open) dialog.value.showModal()
+}, { flush: 'post' })
+
+watch(loadTrigger, (el, _, onCleanup) => {
+  if (!el || !('IntersectionObserver' in window)) return
+  const observer = new IntersectionObserver(([entry]) => {
+    if (entry?.isIntersecting) range.end += batchSize
+  }, { rootMargin: '360px 0px' })
+  observer.observe(el)
+  onCleanup(() => observer.disconnect())
+}, { flush: 'post' })
 
 useSeoMeta({
   title: () => `Foto de ${detail.value!.profile.displayName} · Idolgram`,
@@ -50,7 +110,27 @@ useSeoMeta({
 
 <template>
   <main v-if="detail" id="contenido">
-    <div class="page-width profile-page photo-background" aria-hidden="true" inert>
+    <section v-if="!desktop" class="mobile-photo-stream" aria-labelledby="mobile-photo-title">
+      <header class="mobile-photo-toolbar">
+        <NuxtLink :to="returnTo" class="app-icon-action" aria-label="Volver" @click="closePhoto">
+          <ArrowLeft :size="22" aria-hidden="true" />
+        </NuxtLink>
+        <div>
+          <h1 id="mobile-photo-title">Publicaciones</h1>
+          <NuxtLink :to="profilePath">@{{ detail.profile.username }}</NuxtLink>
+        </div>
+        <button v-if="range.start > 0" class="app-icon-action" type="button"
+          aria-label="Ver fotos anteriores" @click="showEarlier">
+          <ChevronUp :size="22" aria-hidden="true" />
+        </button>
+      </header>
+      <MobilePhotoCard v-for="post in visiblePosts" :key="post.id" :post="post" :author="detail.profile"
+        :selected="post.id === id" @deleted="afterDelete" />
+      <div v-if="range.end < collection.length" ref="loadTrigger" class="photo-stream-more">
+        <button class="share-button" type="button" @click="range.end += batchSize">Ver más fotos</button>
+      </div>
+    </section>
+    <div v-if="desktop" class="page-width profile-page photo-background" aria-hidden="true" inert>
       <div class="profile-card-content">
         <ProfileAvatar class="profile-avatar" :src="detail.profile.avatarUrl" />
         <div class="profile-info">
@@ -65,14 +145,14 @@ useSeoMeta({
         <div class="gallery-heading"><h2>Publicaciones</h2></div>
         <div class="photo-grid">
           <div v-for="post in gallery.posts" :key="post.id" class="photo-tile">
-            <img :src="post.thumbnailUrl" alt="" width="340" height="340">
+            <img :src="post.thumbnailUrl" alt="" width="340" height="340" loading="lazy">
           </div>
         </div>
       </div>
     </div>
 
-    <dialog ref="dialog" class="photo-dialog" aria-labelledby="photo-author" @cancel.prevent="closePhoto" @click="closeOnBackdrop">
-      <button class="photo-close" type="button" :aria-label="fromHome ? 'Cerrar foto y volver al inicio' : 'Cerrar foto y volver al perfil'" @click="closePhoto">
+    <dialog v-if="desktop" ref="dialog" class="photo-dialog" aria-labelledby="photo-author" @cancel.prevent="closePhoto()" @click="closeOnBackdrop">
+      <button class="photo-close" type="button" aria-label="Cerrar publicación" @click="closePhoto()">
         <X :size="25" aria-hidden="true" />
       </button>
       <article class="photo-modal-card">
@@ -91,7 +171,7 @@ useSeoMeta({
           <div class="photo-modal-body">
             <p v-if="detail.post.caption" class="photo-modal-caption">{{ detail.post.caption }}</p>
             <time :datetime="detail.post.publishedAt">{{ dateLabel }}</time>
-            <PostInteractions :post-id="detail.post.id" @deleted="afterDelete" />
+            <PostInteractions :post-id="detail.post.id" @deleted="afterDelete()" />
           </div>
         </div>
       </article>

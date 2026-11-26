@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { Heart, Trash2 } from '@lucide/vue'
+import { Heart, MessageCircle, Trash2 } from '@lucide/vue'
 import { commentMaxLength } from '#shared/types/gallery'
 import type { PostComment, PostInteractions, PostLikeState } from '#shared/types/gallery'
 
-const { postId } = defineProps<{ postId: string }>()
+const { postId, compact } = defineProps<{ postId: string, compact?: boolean }>()
 const emit = defineEmits<{ deleted: [] }>()
 const { data: session } = await useAccount()
 const account = computed(() => session.value?.account)
@@ -11,6 +11,9 @@ const url = `/api/posts/${encodeURIComponent(postId)}`
 const { data: interactions, error: loadError, refresh } = await useFetch<PostInteractions>(`${url}/interactions`, {
   deep: true,
 })
+const commentsOpen = ref(false)
+const commentsId = useId()
+const commentInputId = useId()
 const draft = ref('')
 const requestId = ref('')
 const pending = ref(false)
@@ -109,6 +112,11 @@ function deletePost() {
           <Heart :size="19" :fill="interactions.liked ? 'currentColor' : 'none'" aria-hidden="true" />
         </button>
         <span class="post-like-count" aria-live="polite">{{ interactions.likeCount }} Me gusta</span>
+        <button v-if="compact" type="button" class="post-like"
+          :aria-label="commentsOpen ? 'Ocultar comentarios' : 'Ver comentarios'"
+          :aria-expanded="commentsOpen" :aria-controls="commentsId" @click="commentsOpen = !commentsOpen">
+          <MessageCircle :size="22" aria-hidden="true" />
+        </button>
         <button
           v-if="interactions.canDeletePost && account"
           class="post-remove"
@@ -121,49 +129,51 @@ function deletePost() {
         </button>
       </div>
 
-      <h2 class="post-comments-title">Comentarios</h2>
-      <form v-if="account" class="post-comment-form" @submit.prevent="submitComment">
-        <label class="sr-only" for="post-comment">Escribe un comentario</label>
-        <textarea
-          id="post-comment"
-          v-model="draft"
-          rows="2"
-          placeholder="Escribe un comentario"
-          :maxlength="commentMaxLength"
-          :disabled="pending"
-          required
-          @input="requestId = ''"
-        />
-        <button class="share-button" type="submit" :disabled="pending || !draft.trim()">Comentar</button>
-      </form>
-      <NuxtLink v-else class="post-login-link" :to="{ path: '/cuenta', query: { publicacion: postId } }">
-        Inicia sesión para dar Me gusta o comentar
-      </NuxtLink>
-
-      <ul v-if="interactions.comments.length" class="post-comments">
-        <li v-for="comment in interactions.comments" :key="comment.id" class="post-comment">
-          <ProfileAvatar :src="comment.avatarUrl" />
-          <div class="post-comment-content">
-            <NuxtLink :to="`/idol/${comment.username}`">@{{ comment.username }}</NuxtLink>
-            <p>{{ comment.body }}</p>
-            <time :datetime="comment.createdAt">{{ dates.format(new Date(comment.createdAt)) }}</time>
-          </div>
-          <button
-            v-if="account && (account.id === comment.profileId || interactions.canModerate)"
-            type="button"
-            class="post-remove"
+      <div :id="commentsId" v-show="!compact || commentsOpen">
+        <h2 class="post-comments-title">Comentarios</h2>
+        <form v-if="account" class="post-comment-form" @submit.prevent="submitComment">
+          <label class="sr-only" :for="commentInputId">Escribe un comentario</label>
+          <textarea
+            :id="commentInputId"
+            v-model="draft"
+            rows="2"
+            placeholder="Escribe un comentario"
+            :maxlength="commentMaxLength"
             :disabled="pending"
-            :aria-label="`Eliminar comentario de @${comment.username}`"
-            @click="deleteComment(comment.id)"
-          >
-            <Trash2 :size="16" aria-hidden="true" />
-          </button>
-        </li>
-      </ul>
-      <p v-else class="post-empty-comments">Aún no hay comentarios.</p>
-      <button v-if="interactions.nextBefore" class="account-text-button" type="button" :disabled="pending" @click="loadMore">
-        Ver más comentarios
-      </button>
+            required
+            @input="requestId = ''"
+          />
+          <button class="share-button" type="submit" :disabled="pending || !draft.trim()">Comentar</button>
+        </form>
+        <NuxtLink v-else class="post-login-link" :to="{ path: '/cuenta', query: { publicacion: postId } }">
+          Inicia sesión para dar Me gusta o comentar
+        </NuxtLink>
+
+        <ul v-if="interactions.comments.length" class="post-comments">
+          <li v-for="comment in interactions.comments" :key="comment.id" class="post-comment">
+            <ProfileAvatar :src="comment.avatarUrl" />
+            <div class="post-comment-content">
+              <NuxtLink :to="`/idol/${comment.username}`">@{{ comment.username }}</NuxtLink>
+              <p>{{ comment.body }}</p>
+              <time :datetime="comment.createdAt">{{ dates.format(new Date(comment.createdAt)) }}</time>
+            </div>
+            <button
+              v-if="account && (account.id === comment.profileId || interactions.canModerate)"
+              type="button"
+              class="post-remove"
+              :disabled="pending"
+              :aria-label="`Eliminar comentario de @${comment.username}`"
+              @click="deleteComment(comment.id)"
+            >
+              <Trash2 :size="16" aria-hidden="true" />
+            </button>
+          </li>
+        </ul>
+        <p v-else class="post-empty-comments">Aún no hay comentarios.</p>
+        <button v-if="interactions.nextBefore" class="account-text-button" type="button" :disabled="pending" @click="loadMore">
+          Ver más comentarios
+        </button>
+      </div>
     </template>
     <template v-else-if="loadError">
       <p class="account-error" role="alert">No se pudieron cargar los Me gusta y los comentarios.</p>

@@ -38,6 +38,23 @@ export interface PostDetail {
 
 export type ProfileSummary = Pick<IdolProfile, 'username' | 'displayName' | 'groupName' | 'avatarUrl' | 'isOfficial'>
 
+export interface DiscoveryProfile extends ProfileSummary {
+  following: boolean
+  followerCount: number
+  bio: string | null
+}
+
+export interface DiscoveryPhoto extends Pick<PhotoPost, 'id' | 'thumbnailUrl' | 'altText'> {
+  username: string
+}
+
+export interface Discovery {
+  profiles: DiscoveryProfile[]
+  featuredPhotos: DiscoveryPhoto[]
+  posts: DiscoveryPhoto[]
+  nextCursor: string | null
+}
+
 export interface FeedPost extends PhotoPost, PostLikeState {
   author: ProfileSummary
   commentCount: number

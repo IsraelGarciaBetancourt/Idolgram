@@ -4,7 +4,7 @@ export default defineNuxtConfig({
   compatibilityDate: '2026-11-25',
   debug: false,
   nitro: { preset: 'node-server', debug: false, timing: false },
-  css: ['~/assets/css/main.css'],
+  css: ['~/assets/css/main.css', '~/assets/css/experience.css'],
   vite: {
     plugins: [tailwindcss()],
   },
@@ -17,6 +17,7 @@ export default defineNuxtConfig({
     head: {
       htmlAttrs: { lang: 'es' },
       title: 'Idolgram',
+      viewport: 'width=device-width, initial-scale=1, viewport-fit=cover',
       meta: [
         { name: 'description', content: 'Explora los perfiles y las galerías de tus idols.' },
         { name: 'theme-color', content: '#100e17' },

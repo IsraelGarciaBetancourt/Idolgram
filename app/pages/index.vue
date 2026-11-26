@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Heart, MessageCircle } from '@lucide/vue'
+import { Compass, Heart, MessageCircle } from '@lucide/vue'
 import type { FeedPost, HomeFeed } from '#shared/types/gallery'
 
 definePageMeta({ homeFeed: true })
@@ -60,13 +60,25 @@ async function loadMore() {
 <template>
   <main id="contenido" class="feed-home">
     <div class="feed-main">
-      <section v-if="feed?.activeProfiles.length" class="feed-discovery" aria-labelledby="feed-discovery-title">
-        <h2 id="feed-discovery-title">Perfiles recientes</h2>
-        <ul class="feed-profile-strip">
-          <li v-for="profile in feed.activeProfiles" :key="profile.username">
+      <section class="feed-discovery" aria-labelledby="feed-discovery-title">
+        <h2 id="feed-discovery-title">En escena</h2>
+        <ul class="feed-profile-strip" role="list">
+          <li v-if="session?.account">
+            <NuxtLink :to="`/idol/${session.account.username}`">
+              <ProfileAvatar :src="session.account.avatarUrl" />
+              <span>Mi perfil</span>
+            </NuxtLink>
+          </li>
+          <li v-for="profile in feed?.activeProfiles.filter(profile => profile.username !== session?.account?.username)" :key="profile.username">
             <NuxtLink :to="`/idol/${profile.username}`" :title="profile.displayName">
               <ProfileAvatar :src="profile.avatarUrl" />
               <span>@{{ profile.username }}</span>
+            </NuxtLink>
+          </li>
+          <li>
+            <NuxtLink to="/buscar">
+              <span class="avatar-frame feed-explore-icon"><Compass :size="25" aria-hidden="true" /></span>
+              <span>Explorar</span>
             </NuxtLink>
           </li>
         </ul>
@@ -79,7 +91,7 @@ async function loadMore() {
           <button class="share-button" type="button" :disabled="loading" @click="refresh()">Reintentar</button>
         </div>
         <div v-else-if="!feed?.posts.length" class="feed-empty">
-          <p>{{ session?.account ? 'Aún no hay publicaciones en tu inicio. Sigue perfiles para ver sus fotos aquí.' : 'Aún no hay publicaciones.' }}</p>
+          <p>{{ session?.account ? 'Sigue a tus idols para ver sus fotos aquí.' : 'Aún no hay publicaciones.' }}</p>
           <NuxtLink v-if="session?.account" to="/publicar" class="share-button">Publicar foto</NuxtLink>
           <NuxtLink v-else to="/cuenta" class="share-button">Iniciar sesión</NuxtLink>
           <NuxtLink to="/buscar" class="feed-text-link">Buscar perfiles</NuxtLink>
@@ -97,7 +109,8 @@ async function loadMore() {
               <time :datetime="post.publishedAt">{{ formatDate.format(new Date(post.publishedAt)) }}</time>
             </header>
             <NuxtLink :to="postLink(post)" class="feed-photo" :prefetch="false">
-              <img :src="post.imageUrl" :alt="post.altText" :loading="index === 0 ? 'eager' : 'lazy'" decoding="async">
+              <img :src="post.imageUrl" :alt="post.altText" :loading="index === 0 ? 'eager' : 'lazy'"
+                :fetchpriority="index === 0 ? 'high' : undefined" decoding="async">
             </NuxtLink>
             <div class="feed-post-details">
               <div class="feed-post-actions">
