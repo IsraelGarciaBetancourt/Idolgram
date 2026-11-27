@@ -7,6 +7,7 @@ import { requireAccount } from '../../utils/accounts'
 import { inputError, readLimitedBody, readText, requireAppRequest } from '../../utils/request-input'
 import { mediaDirectory, useDatabase } from '../../utils/sqlite'
 import { readPhotoBytes } from '../../utils/photo'
+import { notifyFollowersOfPhoto } from '../../utils/push-notifications'
 
 async function processPhoto(photo: File) {
   const bytes = await readPhotoBytes(photo)
@@ -64,7 +65,12 @@ export default defineEventHandler(async (event) => {
       ON CONFLICT (profile_id, upload_id) DO NOTHING
     `).run(id, account.id, imageKey, thumbnailKey, altText, caption, new Date().toISOString(), uploadId)
     saved = result.changes === 1
-    if (saved) setResponseStatus(event, 201)
+    if (saved) {
+      setResponseStatus(event, 201)
+      event.waitUntil(notifyFollowersOfPhoto(event, db, account, id).catch(() => {
+        console.error('No se pudieron enviar las notificaciones de la publicación.', id)
+      }))
+    }
     return { id: saved ? id : findUpload.get(account.id, uploadId)?.id, username: account.username }
   } finally {
     if (!saved) {

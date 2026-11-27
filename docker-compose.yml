@@ -7,6 +7,9 @@ services:
     environment:
       NUXT_SEED_DEMO: ${NUXT_SEED_DEMO:-true}
       NUXT_MODERATOR_PROFILE_ID: ${NUXT_MODERATOR_PROFILE_ID:-}
+      NUXT_PUSH_PUBLIC_KEY: ${NUXT_PUSH_PUBLIC_KEY:-}
+      NUXT_PUSH_PRIVATE_KEY: ${NUXT_PUSH_PRIVATE_KEY:-}
+      NUXT_PUSH_SUBJECT: ${NUXT_PUSH_SUBJECT:-}
     volumes:
       - idolgram-data:/app/data
     expose:

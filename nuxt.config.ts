@@ -12,6 +12,7 @@ export default defineNuxtConfig({
     dataDir: './data',
     seedDemo: true,
     moderatorProfileId: '',
+    push: { publicKey: '', privateKey: '', subject: '' },
   },
   app: {
     head: {

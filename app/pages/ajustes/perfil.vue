@@ -113,6 +113,7 @@ useSeoMeta({ title: 'Editar perfil · Idolgram' })
         <button class="account-primary" type="submit">{{ pending ? 'Guardando…' : 'Guardar cambios' }}</button>
       </fieldset>
     </form>
+    <PushNotificationSettings />
     <NuxtLink :to="`/idol/${account.username}`" class="account-text-button">Volver al perfil</NuxtLink>
   </main>
 </template>

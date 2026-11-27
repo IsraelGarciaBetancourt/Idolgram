@@ -53,16 +53,21 @@ function sessionToken(event: H3Event) {
   return token && /^[a-f0-9]{64}$/.test(token) ? token : null
 }
 
-export async function currentAccount(event: H3Event): Promise<AccountProfile | null> {
+export function accountSessionHash(event: H3Event) {
   const token = sessionToken(event)
-  if (!token) return null
+  return token ? sessionHash(token) : null
+}
+
+export async function currentAccount(event: H3Event): Promise<AccountProfile | null> {
+  const hash = accountSessionHash(event)
+  if (!hash) return null
 
   const db = await useDatabase(event)
   const account = db.prepare(`
     SELECT ${profileColumns}
     FROM sessions AS s JOIN profiles AS p ON p.id = s.profile_id
     WHERE s.token_hash = ? AND s.expires_at > ?
-  `).get(sessionHash(token), Date.now()) as unknown as AccountProfile | undefined
+  `).get(hash, Date.now()) as unknown as AccountProfile | undefined
 
   return account ?? null
 }

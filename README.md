@@ -21,6 +21,8 @@ Desde cualquier perfil puedes seguir o dejar de seguir a otra cuenta. Los contad
 
 Idolgram se puede instalar como aplicación desde el navegador. En iPhone, abre el menú Compartir y elige **Añadir a pantalla de inicio**. En Android, usa **Instalar aplicación** o **Añadir a pantalla de inicio** en el menú del navegador. En el VPS se necesita HTTPS para instalarla. Si se pierde la conexión, la aplicación muestra una página para volver a intentar.
 
+Cuando Web Push está configurado, entra en **Editar perfil → Notificaciones push** y elige **Activar notificaciones**. Recibirás un aviso al publicarse una foto de alguien a quien sigues. Toca el aviso para abrir la foto. Puedes activarlo en cada dispositivo mientras tu sesión esté vigente. En iPhone y iPad, abre la aplicación desde la pantalla de inicio para activarlo.
+
 La aplicación inicializa `data/idolgram.sqlite` y `data/media/` al consultar el perfil por primera vez. Las rutas de la aplicación quedan en `app/pages/`; Nitro sirve las consultas y las imágenes desde `server/`. La galería muestra únicamente publicaciones con fecha de publicación igual o anterior a la hora actual.
 
 ## Despliegue con Coolify
@@ -34,6 +36,12 @@ El proyecto incluye [docker-compose.yml](docker-compose.yml) y [Dockerfile](Dock
 5. Revisa que el volumen aparezca en **Persistent Storages** y despliega. El contenedor comprueba su estado mediante `/api/health`.
 
 La imagen se construye en el servidor para instalar la versión de Sharp correspondiente a su arquitectura. La configuración usa un único contenedor y un volumen local del VPS. Conserva copias de seguridad de ese volumen, ya que el volumen persistente y sus respaldos cumplen funciones distintas.
+
+### Configurar Web Push
+
+Después de `npm ci`, ejecuta `npm exec -- web-push generate-vapid-keys` una sola vez. Asigna las claves a `NUXT_PUSH_PUBLIC_KEY` y `NUXT_PUSH_PRIVATE_KEY`. Define `NUXT_PUSH_SUBJECT` con un contacto válido, por ejemplo `mailto:admin@tudominio.com`. Mantén las mismas claves entre despliegues y guarda la clave privada como secreto.
+
+En Coolify, configura las tres variables de entorno y vuelve a desplegar con el dominio HTTPS. En local, puedes definirlas en `.env` y abrir `http://localhost:3000`.
 
 ### Llevar tus datos locales al VPS
 
