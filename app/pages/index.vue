@@ -17,6 +17,26 @@ const formatCount = new Intl.NumberFormat('es')
 const { restore } = usePhotoReturn(feed)
 onMounted(async () => { if (!await restore()) await refresh() })
 watch(() => session.value?.account?.id, () => { refresh() })
+let unsubscribe: (() => void) | undefined
+onMounted(() => {
+  unsubscribe = useNuxtApp().$liveUpdates({
+    reconnect: () => { void refresh() },
+    update(event) {
+      const current = feed.value
+      if (!current?.posts.some(post => post.id === event.postId)) return
+      feed.value = {
+        ...current,
+        posts: current.posts.map(post => {
+          if (post.id !== event.postId) return post
+          return event.type === 'like'
+            ? { ...post, likeCount: event.likeCount }
+            : { ...post, commentCount: event.commentCount }
+        }),
+      }
+    },
+  })
+})
+onBeforeUnmount(() => unsubscribe?.())
 
 function postLink(post: FeedPost, comments = false) {
   return { path: `/p/${post.id}`, query: { origen: 'inicio', comentarios: comments ? '1' : undefined } }

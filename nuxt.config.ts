@@ -3,7 +3,7 @@ import tailwindcss from '@tailwindcss/vite'
 export default defineNuxtConfig({
   compatibilityDate: '2026-11-25',
   debug: false,
-  nitro: { preset: 'node-server', debug: false, timing: false },
+  nitro: { preset: 'node-server', debug: false, timing: false, experimental: { websocket: true } },
   css: ['~/assets/css/main.css', '~/assets/css/experience.css'],
   vite: {
     plugins: [tailwindcss()],

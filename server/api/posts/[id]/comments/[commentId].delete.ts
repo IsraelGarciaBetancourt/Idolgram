@@ -1,6 +1,7 @@
 import { requireAccount } from '../../../../utils/accounts'
 import { isModerator, requirePublishedPost } from '../../../../utils/post-interactions'
 import { inputError, requireAppRequest } from '../../../../utils/request-input'
+import { broadcastUpdate, commentCount } from '../../../../utils/live-updates'
 
 export default defineEventHandler(async (event) => {
   requireAppRequest(event)
@@ -15,6 +16,7 @@ export default defineEventHandler(async (event) => {
   if (comment && comment.profile_id !== account.id && !isModerator(event, account.id)) {
     throw inputError(403, 'No tienes permiso para eliminar este comentario.')
   }
-  db.prepare('DELETE FROM post_comments WHERE id = ? AND post_id = ?').run(commentId, id)
+  const result = db.prepare('DELETE FROM post_comments WHERE id = ? AND post_id = ?').run(commentId, id)
+  if (result.changes) broadcastUpdate({ type: 'comment-deleted', postId: id, commentId, commentCount: commentCount(db, id) })
   return { ok: true }
 })

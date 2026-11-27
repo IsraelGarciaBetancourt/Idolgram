@@ -19,6 +19,29 @@ const requestId = ref('')
 const pending = ref(false)
 const error = ref('')
 const dates = new Intl.DateTimeFormat('es', { dateStyle: 'medium', timeZone: 'UTC' })
+let unsubscribe: (() => void) | undefined
+let needsRefresh = false
+
+onMounted(() => {
+  unsubscribe = useNuxtApp().$liveUpdates({
+    reconnect() {
+      if (pending.value) needsRefresh = true
+      else void refresh()
+    },
+    update(event) {
+      const state = interactions.value
+      if (!state || event.postId !== postId) return
+      if (pending.value) needsRefresh = true
+      if (event.type === 'like') state.likeCount = event.likeCount
+      else if (event.type === 'comment') {
+        if (!state.comments.some(comment => comment.id === event.comment.id)) state.comments.unshift(event.comment)
+      } else if (event.type === 'comment-deleted') {
+        state.comments = state.comments.filter(comment => comment.id !== event.commentId)
+      }
+    },
+  })
+})
+onBeforeUnmount(() => unsubscribe?.())
 
 async function runAction(action: () => Promise<void>, fallback: string) {
   if (pending.value) return
@@ -30,6 +53,10 @@ async function runAction(action: () => Promise<void>, fallback: string) {
     error.value = accountErrorMessage(cause, fallback)
   } finally {
     pending.value = false
+    if (needsRefresh) {
+      needsRefresh = false
+      void refresh()
+    }
   }
 }
 
