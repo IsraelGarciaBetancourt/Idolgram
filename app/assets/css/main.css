@@ -943,19 +943,6 @@ button {
   overflow-wrap: anywhere;
 }
 
-.publish-page {
-  width: min(calc(100% - 32px), 560px);
-}
-
-.publish-preview {
-  display: block;
-  width: 100%;
-  max-height: 360px;
-  border-radius: 8px;
-  background: var(--canvas);
-  object-fit: contain;
-}
-
 .publish-progress {
   display: grid;
   gap: 6px;

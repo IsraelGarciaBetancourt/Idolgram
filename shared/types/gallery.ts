@@ -9,19 +9,26 @@ export interface IdolProfile {
   isOfficial: boolean
 }
 
-export interface PhotoPost {
-  id: string
-  profileId: string
+export interface PostPhoto {
   imageUrl: string
   thumbnailUrl: string
   altText: string
+}
+
+export interface PhotoPost extends PostPhoto {
+  id: string
+  profileId: string
   caption: string | null
   publishedAt: string
 }
 
+export interface PhotoCollectionPost extends PhotoPost {
+  photos: PostPhoto[]
+}
+
 export interface ProfileGallery {
   profile: IdolProfile
-  posts: PhotoPost[]
+  posts: PhotoCollectionPost[]
   totalPosts: number
 }
 
@@ -32,7 +39,7 @@ export interface FollowState {
 }
 
 export interface PostDetail {
-  post: PhotoPost
+  post: PhotoCollectionPost
   profile: IdolProfile
 }
 
@@ -55,7 +62,7 @@ export interface Discovery {
   nextCursor: string | null
 }
 
-export interface FeedPost extends PhotoPost, PostLikeState {
+export interface FeedPost extends PhotoCollectionPost, PostLikeState {
   author: ProfileSummary
   commentCount: number
 }
@@ -89,3 +96,5 @@ export interface PostInteractions extends PostLikeState {
 }
 
 export const commentMaxLength = 500
+export const postPhotoLimit = 10
+export const postPhotoBatchMaxBytes = 40 * 1024 * 1024

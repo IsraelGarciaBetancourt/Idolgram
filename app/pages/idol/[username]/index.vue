@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowLeft, Check, Grid3X3, Link2 } from '@lucide/vue'
+import { ArrowLeft, Check, Grid3X3, Images, Link2 } from '@lucide/vue'
 import type { FollowState, ProfileGallery } from '#shared/types/gallery'
 
 definePageMeta({ key: route => route.path, mobileProfile: true })
@@ -156,6 +156,10 @@ async function updateOfficial() {
               decoding="async"
             >
             <span v-if="post.caption" class="photo-caption" aria-hidden="true">{{ post.caption }}</span>
+            <span v-if="post.photos.length > 1" class="photo-tile-collection">
+              <Images :size="16" aria-hidden="true" />
+              <span class="sr-only">{{ post.photos.length }} fotos</span>
+            </span>
           </NuxtLink>
         </li>
       </ul>

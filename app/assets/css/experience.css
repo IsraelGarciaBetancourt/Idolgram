@@ -438,3 +438,27 @@ button.app-icon-action { cursor: pointer; }
 }
 .search-suggestions p { margin: 0 0 6px; color: var(--muted); font-size: .75rem; font-weight: 700; }
 .search-suggestions .discovery-profile { padding: 4px 0; }
+
+.photo-tile-collection {
+  position: absolute;
+  inset: 7px 7px auto auto;
+  display: grid;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  border-radius: 8px;
+  background: #100e17e8;
+  color: white;
+}
+
+.post-edit-link {
+  display: inline-flex;
+  min-height: 38px;
+  align-items: center;
+  gap: 5px;
+  color: var(--lilac);
+  font-size: .8rem;
+  font-weight: 800;
+}
+
+.post-edit-link:hover { text-decoration: underline; }

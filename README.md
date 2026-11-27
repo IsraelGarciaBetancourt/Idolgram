@@ -13,7 +13,7 @@ npm run dev
 
 Abre http://localhost:3000 para ver las publicaciones recientes de Idolgram. Las fotos del perfil de muestra se pueden explorar en `/idol/minjae`. Abre una publicación para ver la foto, su descripción y los comentarios. La dirección de un perfil se puede copiar con **Compartir perfil**.
 
-En **Iniciar sesión**, elige **Crear una cuenta** para registrar tu propio perfil. Desde **Editar perfil** puedes elegir una foto y guardarla con **Guardar foto**, además de editar el nombre visible, el grupo, el rol y la biografía. **Publicar** acepta una foto JPEG, PNG o WebP de hasta 10 MB y permite agregar una descripción. La aplicación guarda las imágenes optimizadas en el directorio de datos.
+En **Iniciar sesión**, elige **Crear una cuenta** para registrar tu propio perfil. Desde **Editar perfil** puedes elegir una foto y guardarla con **Guardar foto**, además de editar el nombre visible, el grupo, el rol y la biografía. En **Publicar**, puedes seleccionar hasta 10 fotos JPEG, PNG, WebP o HEIC y añadir un pie de foto. Cada archivo puede pesar hasta 10 MB y el conjunto hasta 40 MB por subida. Para añadir fotos a una publicación propia, ábrela y elige **Editar**. La aplicación guarda las imágenes optimizadas en el directorio de datos.
 
 Usa **Buscar** para encontrar perfiles por nombre, usuario o grupo. En el detalle de una foto puedes leer comentarios y ver el total de Me gusta. Con una cuenta puedes comentar, dar y quitar Me gusta y eliminar tus propias publicaciones y comentarios.
 
@@ -82,7 +82,7 @@ NUXT_DATA_DIR=/var/lib/idolgram HOST=127.0.0.1 PORT=3000 \
   NODE_ENV=production node .output/server/index.mjs
 ```
 
-El comando asume un proxy inverso en el VPS para atender el dominio por HTTPS. Pasa `X-Forwarded-Proto` con el protocolo original para que Idolgram configure la cookie de sesión para HTTPS. El proxy debe aceptar cuerpos de al menos 11 MB para que las fotos de 10 MB puedan subir. Compila en el equipo de destino porque Sharp utiliza una biblioteca nativa.
+El comando asume un proxy inverso en el VPS para atender el dominio por HTTPS. Pasa `X-Forwarded-Proto` con el protocolo original para que Idolgram configure la cookie de sesión para HTTPS. Si limitas el tamaño de las solicitudes en el proxy, permite al menos 42 MiB para subir hasta 40 MB de fotos en una solicitud. Compila en el equipo de destino porque Sharp utiliza una biblioteca nativa.
 
 Consulta [.env.example](.env.example) para ver las variables disponibles. `NUXT_SEED_DEMO=false` desactiva el perfil de muestra al crear una base desde cero.
 

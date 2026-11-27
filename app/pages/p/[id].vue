@@ -6,7 +6,7 @@ definePageMeta({ key: route => route.path, mobileViewer: true })
 
 const route = useRoute()
 const id = String(route.params.id)
-const { data: detail, error } = await useFetch<PostDetail>(`/api/posts/${encodeURIComponent(id)}`)
+const { data: detail, error } = await useFetch<PostDetail>(`/api/posts/${encodeURIComponent(id)}`, { key: `post:${id}` })
 
 if (!detail.value) {
   throw createError({ statusCode: error.value?.statusCode ?? 500, fatal: true })
@@ -48,7 +48,7 @@ function changePost(postId: string) {
 
 function handleKeys(event: KeyboardEvent) {
   if (!desktop.value || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
-  if (event.target instanceof HTMLElement && event.target.closest('input, textarea, select, [contenteditable="true"]')) return
+  if (event.target instanceof HTMLElement && event.target.closest('input, textarea, select, .post-carousel, [contenteditable="true"]')) return
   if (event.key === 'ArrowLeft' && previousPost.value) changePost(previousPost.value.id)
   if (event.key === 'ArrowRight' && nextPost.value) changePost(nextPost.value.id)
 }
@@ -199,12 +199,7 @@ useSeoMeta({
         <ChevronRight :size="24" aria-hidden="true" />
       </button>
       <article class="photo-modal-card">
-        <figure class="photo-modal-image">
-          <span class="photo-blur-background" aria-hidden="true">
-            <img :src="detail.post.thumbnailUrl" alt="" loading="lazy" decoding="async">
-          </span>
-          <img :src="detail.post.imageUrl" :alt="detail.post.altText" fetchpriority="high">
-        </figure>
+        <PostPhotoCarousel :photos="detail.post.photos" class="photo-modal-image" eager />
         <div class="photo-modal-info">
           <NuxtLink :to="profilePath" class="photo-modal-author">
             <ProfileAvatar :src="detail.profile.avatarUrl" />
@@ -217,7 +212,7 @@ useSeoMeta({
           <div class="photo-modal-body">
             <p v-if="detail.post.caption" class="photo-modal-caption">{{ detail.post.caption }}</p>
             <time :datetime="detail.post.publishedAt">{{ dateLabel }}</time>
-            <PostInteractions :post-id="detail.post.id" @deleted="afterDelete()" />
+            <PostInteractions :post-id="detail.post.id" :author-id="detail.profile.id" @deleted="afterDelete()" />
           </div>
         </div>
       </article>

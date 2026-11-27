@@ -4,6 +4,7 @@ import { demoProfile } from '../utils/demo-gallery'
 import { published } from '../utils/public-gallery'
 import { inputError } from '../utils/request-input'
 import { useDatabase } from '../utils/sqlite'
+import { withPostPhotos } from '../utils/post-photos'
 
 const pageSize = 12
 const profileColumns = `
@@ -11,7 +12,7 @@ const profileColumns = `
   '/media/' || p.avatar_key AS avatarUrl, p.is_official AS isOfficial
 `
 
-type FeedRow = Omit<FeedPost, 'author' | 'liked'> & ProfileSummary & { liked: number }
+type FeedRow = Omit<FeedPost, 'author' | 'liked' | 'photos'> & ProfileSummary & { liked: number }
 
 function serializeProfile(profile: ProfileSummary): ProfileSummary {
   const { username, displayName, groupName, avatarUrl, isOfficial } = profile
@@ -41,10 +42,10 @@ export default defineEventHandler(async (event): Promise<HomeFeed> => {
     LIMIT ?
   `).all(account?.id ?? null, ...(account ? [account.id, account.id] : [demoProfile.id]), ...(parsed ? [parsed[1]!, parsed[2]!] : []), pageSize + 1) as unknown as FeedRow[]
 
-  const posts = rows.slice(0, pageSize).map((row): FeedPost => {
+  const posts = withPostPhotos(db, rows.slice(0, pageSize).map((row) => {
     const { id, profileId, altText, caption, publishedAt, imageUrl, thumbnailUrl, likeCount, commentCount, liked } = row
     return { id, profileId, altText, caption, publishedAt, imageUrl, thumbnailUrl, likeCount, commentCount, liked: Boolean(liked), author: serializeProfile(row) }
-  })
+  }))
   const last = posts.at(-1)
   const nextCursor = rows.length > pageSize && last ? `${last.publishedAt}|${last.id}` : null
   if (parsed) return { posts, nextCursor, activeProfiles: [], suggestions: [] }

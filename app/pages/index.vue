@@ -129,13 +129,7 @@ async function loadMore() {
               </NuxtLink>
               <time :datetime="post.publishedAt">{{ formatDate.format(new Date(post.publishedAt)) }}</time>
             </header>
-            <NuxtLink :to="postLink(post)" class="feed-photo" :prefetch="false">
-              <span class="photo-blur-background" aria-hidden="true">
-                <img :src="post.thumbnailUrl" alt="" loading="lazy" decoding="async">
-              </span>
-              <img :src="post.imageUrl" :alt="post.altText" :loading="index === 0 ? 'eager' : 'lazy'"
-                :fetchpriority="index === 0 ? 'high' : undefined" decoding="async">
-            </NuxtLink>
+            <PostPhotoCarousel :photos="post.photos" :to="postLink(post)" :eager="index === 0" class="feed-photo" />
             <div class="feed-post-details">
               <div class="feed-post-actions">
                 <button

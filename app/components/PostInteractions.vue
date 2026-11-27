@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { Heart, MessageCircle, Trash2 } from '@lucide/vue'
+import { Heart, MessageCircle, Pencil, Trash2 } from '@lucide/vue'
 import { commentMaxLength } from '#shared/types/gallery'
 import type { PostComment, PostInteractions, PostLikeState } from '#shared/types/gallery'
 
-const { postId, compact, openComments } = defineProps<{ postId: string, compact?: boolean, openComments?: boolean }>()
+const { postId, authorId, compact, openComments } = defineProps<{ postId: string, authorId: string, compact?: boolean, openComments?: boolean }>()
 const emit = defineEmits<{ deleted: [] }>()
 const { data: session } = await useAccount()
 const account = computed(() => session.value?.account)
@@ -144,6 +144,9 @@ function deletePost() {
           :aria-expanded="commentsOpen" :aria-controls="commentsId" @click="commentsOpen = !commentsOpen">
           <MessageCircle :size="22" aria-hidden="true" />
         </button>
+        <NuxtLink v-if="account?.id === authorId" :to="`/publicaciones/${postId}/editar`" class="post-edit-link">
+          <Pencil :size="16" aria-hidden="true" /> Editar
+        </NuxtLink>
         <button
           v-if="interactions.canDeletePost && account"
           class="post-remove"
