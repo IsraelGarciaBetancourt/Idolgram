@@ -203,7 +203,8 @@ button.app-icon-action { cursor: pointer; }
     inset-inline: max(12px, env(safe-area-inset-left, 0px)) max(12px, env(safe-area-inset-right, 0px));
     inset-block-end: calc(8px + env(safe-area-inset-bottom, 0px));
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
     gap: 3px;
     width: auto;
     max-width: 430px;
@@ -251,7 +252,6 @@ button.app-icon-action { cursor: pointer; }
   .feed-post { overflow: visible; margin-bottom: 8px; border: 0; border-bottom: 1px solid var(--app-seam); background: var(--canvas); }
   .feed-post-header { min-block-size: 57px; }
   .feed-photo img { max-block-size: 76vh; max-block-size: 76svh; }
-  .feed-icon-link { min-block-size: 44px; min-inline-size: 44px; }
 
   .discovery-header { padding-top: env(safe-area-inset-top, 0px); }
   .discovery-search { padding: 10px 12px; }
@@ -338,7 +338,6 @@ button.app-icon-action { cursor: pointer; }
   .mobile-photo-details time { color: var(--muted); font-size: .75rem; }
   .mobile-photo-actions { min-block-size: 44px; }
   .mobile-photo-actions .post-interactions { margin: 0; padding: 0; border: 0; }
-  .mobile-photo-actions .post-like { inline-size: 44px; block-size: 44px; }
   .mobile-photo-actions .post-comment-form textarea { font-size: 1rem; }
   .photo-stream-more { padding: 3px 14px; text-align: center; }
   .photo-stream-more button { min-block-size: 44px; }

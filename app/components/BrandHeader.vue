@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { House, LogIn, Plus, Search, UserRound } from '@lucide/vue'
+import { House, Inbox, LogIn, Plus, Search, UserRound } from '@lucide/vue'
 
 defineProps<{ home?: boolean }>()
 const route = useRoute()
@@ -21,6 +21,7 @@ const { data: session } = await useAccount()
         <NuxtLink to="/" :aria-current="route.path === '/' ? 'page' : undefined"><House :size="20" aria-hidden="true" /><span>Inicio</span></NuxtLink>
         <NuxtLink to="/buscar" :aria-current="route.path === '/buscar' ? 'page' : undefined"><Search :size="20" aria-hidden="true" /><span>Buscar</span></NuxtLink>
         <template v-if="session?.account">
+          <NuxtLink to="/recibidos" :aria-current="route.path === '/recibidos' ? 'page' : undefined"><Inbox :size="20" aria-hidden="true" /><span>Recibidos</span></NuxtLink>
           <NuxtLink :to="`/idol/${session.account.username}`" :aria-current="route.path === `/idol/${session.account.username}` ? 'page' : undefined"><UserRound :size="20" aria-hidden="true" /><span>Mi perfil</span></NuxtLink>
           <NuxtLink to="/publicar" class="account-publish-link" :aria-current="route.path === '/publicar' ? 'page' : undefined"><Plus :size="20" aria-hidden="true" /><span>Publicar</span></NuxtLink>
           <SignOutButton />

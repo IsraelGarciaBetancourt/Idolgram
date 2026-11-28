@@ -18,9 +18,10 @@ export default defineEventHandler(async (event) => {
     VALUES (?, ?, ?, ?, ?) ON CONFLICT (post_id, profile_id, request_id) DO NOTHING
   `).run(id, account.id, requestId, comment, new Date().toISOString())
   const savedComment = getSubmittedComment(db, id, account.id, requestId)
+  const count = commentCount(db, id)
   if (result.changes === 1) {
     setResponseStatus(event, 201)
-    broadcastUpdate({ type: 'comment', postId: id, comment: savedComment, commentCount: commentCount(db, id) })
+    broadcastUpdate({ type: 'comment', postId: id, comment: savedComment, commentCount: count })
   }
-  return savedComment
+  return { ...savedComment, commentCount: count }
 })

@@ -1,6 +1,7 @@
 import { currentAccount } from '../../../utils/accounts'
 import { getComments, getLikeState, isModerator, requirePublishedPost } from '../../../utils/post-interactions'
 import { inputError } from '../../../utils/request-input'
+import { commentCount } from '../../../utils/live-updates'
 
 export default defineEventHandler(async (event) => {
   setResponseHeader(event, 'Cache-Control', 'private, no-store')
@@ -16,6 +17,7 @@ export default defineEventHandler(async (event) => {
   return {
     ...getLikeState(post.db, post.id, account?.id ?? null),
     ...getComments(post.db, post.id, before),
+    commentCount: commentCount(post.db, post.id),
     canModerate,
     canDeletePost: canModerate || post.profileId === account?.id,
   }

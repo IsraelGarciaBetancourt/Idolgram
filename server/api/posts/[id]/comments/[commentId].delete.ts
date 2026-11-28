@@ -17,6 +17,7 @@ export default defineEventHandler(async (event) => {
     throw inputError(403, 'No tienes permiso para eliminar este comentario.')
   }
   const result = db.prepare('DELETE FROM post_comments WHERE id = ? AND post_id = ?').run(commentId, id)
-  if (result.changes) broadcastUpdate({ type: 'comment-deleted', postId: id, commentId, commentCount: commentCount(db, id) })
-  return { ok: true }
+  const count = commentCount(db, id)
+  if (result.changes) broadcastUpdate({ type: 'comment-deleted', postId: id, commentId, commentCount: count })
+  return { ok: true, commentCount: count }
 })

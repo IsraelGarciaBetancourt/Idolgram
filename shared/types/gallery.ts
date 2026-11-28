@@ -89,6 +89,7 @@ export interface PostLikeState {
 }
 
 export interface PostInteractions extends PostLikeState {
+  commentCount: number
   comments: PostComment[]
   nextBefore: number | null
   canDeletePost: boolean

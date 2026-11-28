@@ -18,15 +18,20 @@ const { data: gallery } = await useFetch<ProfileGallery>(
 )
 const router = useRouter()
 const dialog = useTemplateRef<HTMLDialogElement>('dialog')
+const actionsTarget = useTemplateRef<HTMLElement>('actionsTarget')
 const profilePath = computed(() => `/idol/${detail.value!.profile.username}`)
 const dateFormat = new Intl.DateTimeFormat('es', { dateStyle: 'long', timeZone: 'UTC' })
 const dateLabel = computed(() => dateFormat.format(new Date(detail.value!.post.publishedAt)))
+const initialPhoto = typeof route.query.foto === 'string' ? route.query.foto : undefined
+const activeIndex = ref(Math.max(0, detail.value.post.photos.findIndex(photo => photo.imageUrl === initialPhoto)))
+const activePhoto = computed(() => detail.value!.post.photos[activeIndex.value] ?? detail.value!.post)
 
 const fromHome = route.query.origen === 'inicio'
 const fromDiscovery = route.query.origen === 'buscar'
 const returnTo = computed(() => {
   if (fromHome) return { path: '/' }
   if (fromDiscovery) return { path: '/buscar', query: { q: route.query.q, vista: route.query.vista } }
+  if (route.query.origen === 'recibidos') return { path: '/recibidos' }
   return { path: profilePath.value }
 })
 
@@ -43,12 +48,12 @@ const previousPost = computed(() => collection.value[selectedIndex - 1])
 const nextPost = computed(() => collection.value[selectedIndex + 1])
 
 function changePost(postId: string) {
-  void router.replace({ path: `/p/${postId}`, query: { ...route.query, comentarios: undefined } })
+  void router.replace({ path: `/p/${postId}`, query: { ...route.query, comentarios: undefined, foto: undefined } })
 }
 
 function handleKeys(event: KeyboardEvent) {
   if (!desktop.value || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
-  if (event.target instanceof HTMLElement && event.target.closest('input, textarea, select, .post-carousel, [contenteditable="true"]')) return
+  if (event.target instanceof HTMLElement && event.target.closest('input, textarea, select, .post-carousel, .photo-share-dialog, [contenteditable="true"]')) return
   if (event.key === 'ArrowLeft' && previousPost.value) changePost(previousPost.value.id)
   if (event.key === 'ArrowRight' && nextPost.value) changePost(nextPost.value.id)
 }
@@ -162,7 +167,8 @@ useSeoMeta({
       </header>
       <div v-if="range.start > 0" ref="earlierTrigger" class="photo-stream-more"><button class="account-text-button" type="button" @click="showEarlier">Ver fotos anteriores</button></div>
       <MobilePhotoCard v-for="post in visiblePosts" :key="post.id" :post="post" :author="detail.profile"
-        :selected="post.id === id" :open-comments="post.id === id && route.query.comentarios === '1'" @deleted="afterDelete" />
+        :selected="post.id === id" :initial-photo="post.id === id ? initialPhoto : undefined"
+        :open-comments="post.id === id && route.query.comentarios === '1'" @deleted="afterDelete" />
       <div v-if="range.end < collection.length" ref="loadTrigger" class="photo-stream-more">
         <button class="share-button" type="button" @click="range.end += batchSize">Ver más fotos</button>
       </div>
@@ -188,7 +194,7 @@ useSeoMeta({
       </div>
     </div>
 
-    <dialog v-if="desktop" ref="dialog" class="photo-dialog" aria-labelledby="photo-author" @cancel.prevent="closePhoto()" @click="closeOnBackdrop">
+    <dialog v-if="desktop" ref="dialog" class="photo-dialog" aria-labelledby="photo-author" @cancel.self.prevent="closePhoto()" @click="closeOnBackdrop">
       <button class="photo-close" type="button" aria-label="Cerrar publicación" @click="closePhoto()">
         <X :size="25" aria-hidden="true" />
       </button>
@@ -199,7 +205,10 @@ useSeoMeta({
         <ChevronRight :size="24" aria-hidden="true" />
       </button>
       <article class="photo-modal-card">
-        <PostPhotoCarousel :photos="detail.post.photos" class="photo-modal-image" eager />
+        <div class="photo-modal-media">
+          <PostPhotoCarousel v-model:active-index="activeIndex" :photos="detail.post.photos" class="photo-modal-image" eager />
+          <div ref="actionsTarget" class="photo-modal-actions" />
+        </div>
         <div class="photo-modal-info">
           <NuxtLink :to="profilePath" class="photo-modal-author">
             <ProfileAvatar :src="detail.profile.avatarUrl" />
@@ -212,7 +221,8 @@ useSeoMeta({
           <div class="photo-modal-body">
             <p v-if="detail.post.caption" class="photo-modal-caption">{{ detail.post.caption }}</p>
             <time :datetime="detail.post.publishedAt">{{ dateLabel }}</time>
-            <PostInteractions :post-id="detail.post.id" :author-id="detail.profile.id" @deleted="afterDelete()" />
+            <PostInteractions :post-id="detail.post.id" :author-id="detail.profile.id" :photo="activePhoto"
+              :actions-target="actionsTarget" @deleted="afterDelete()" />
           </div>
         </div>
       </article>

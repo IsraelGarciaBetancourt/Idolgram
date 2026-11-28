@@ -13,6 +13,7 @@ const loadingMore = ref(false)
 const paginationError = ref(false)
 const formatDate = new Intl.DateTimeFormat('es', { dateStyle: 'medium', timeZone: 'UTC' })
 const formatCount = new Intl.NumberFormat('es')
+const activePhotos = reactive<Record<string, number>>({})
 
 const { restore } = usePhotoReturn(feed)
 onMounted(async () => { if (!await restore()) await refresh() })
@@ -127,29 +128,33 @@ async function loadMore() {
                   <OfficialBadge v-if="post.author.isOfficial" />
                 </span>
               </NuxtLink>
-              <time :datetime="post.publishedAt">{{ formatDate.format(new Date(post.publishedAt)) }}</time>
             </header>
-            <PostPhotoCarousel :photos="post.photos" :to="postLink(post)" :eager="index === 0" class="feed-photo" />
+            <PostPhotoCarousel v-model:active-index="activePhotos[post.id]" :photos="post.photos"
+              :to="postLink(post)" :eager="index === 0" class="feed-photo" />
             <div class="feed-post-details">
-              <div class="feed-post-actions">
+              <div class="post-action-row" role="group" aria-label="Acciones de la publicación">
                 <button
-                  v-if="session?.account" type="button" class="feed-icon-link feed-like"
+                  v-if="session?.account" type="button" class="post-action"
                   :disabled="busyLikes.has(post.id)" :aria-pressed="post.liked"
                   :aria-label="`Me gusta, ${formatCount.format(post.likeCount)}`" @click="toggleLike(post)"
                 >
-                  <Heart :size="20" :fill="post.liked ? 'currentColor' : 'none'" aria-hidden="true" />
+                  <Heart :size="22" :fill="post.liked ? 'currentColor' : 'none'" aria-hidden="true" />
                   <span>{{ formatCount.format(post.likeCount) }}</span>
                 </button>
-                <NuxtLink v-else :to="postLink(post)" class="feed-icon-link" :aria-label="`${formatCount.format(post.likeCount)} Me gusta`" :prefetch="false">
-                  <Heart :size="20" aria-hidden="true" />
+                <NuxtLink v-else :to="postLink(post)" class="post-action"
+                  :aria-label="`${formatCount.format(post.likeCount)} Me gusta`" :prefetch="false">
+                  <Heart :size="22" aria-hidden="true" />
                   <span>{{ formatCount.format(post.likeCount) }}</span>
                 </NuxtLink>
-                <NuxtLink :to="postLink(post, true)" class="feed-icon-link" :aria-label="`Comentarios, ${formatCount.format(post.commentCount)}`" :prefetch="false">
-                  <MessageCircle :size="20" aria-hidden="true" />
+                <NuxtLink :to="postLink(post, true)" class="post-action" :aria-label="`Comentarios, ${formatCount.format(post.commentCount)}`" :prefetch="false">
+                  <MessageCircle :size="22" aria-hidden="true" />
                   <span>{{ formatCount.format(post.commentCount) }}</span>
                 </NuxtLink>
+                <PostPhotoShare :post-id="post.id" :photo="post.photos[activePhotos[post.id] ?? 0] ?? post"
+                  :signed-in="Boolean(session?.account)" />
               </div>
               <p v-if="post.caption" class="feed-caption">{{ post.caption }}</p>
+              <time class="feed-post-time" :datetime="post.publishedAt">{{ formatDate.format(new Date(post.publishedAt)) }}</time>
               <p v-if="likeErrors.has(post.id)" class="account-error" role="alert">No se pudo actualizar el Me gusta.</p>
             </div>
           </article>

@@ -6,12 +6,13 @@ import type { PostPhoto } from '#shared/types/gallery'
 const { photos, to, eager } = defineProps<{ photos: PostPhoto[], to?: RouteLocationRaw, eager?: boolean }>()
 const link = resolveComponent('NuxtLink')
 const track = useTemplateRef<HTMLElement>('track')
-const current = ref(0)
+const current = defineModel<number>('activeIndex', { default: 0 })
+const initialIndex = current.value
 const announcement = ref('')
 const multiple = computed(() => photos.length > 1)
 let frame = 0
 let settleTimer: ReturnType<typeof setTimeout> | undefined
-let settledIndex = 0
+let settledIndex = initialIndex
 let pendingIndex: number | undefined
 
 function scrollIndex() {
@@ -58,6 +59,15 @@ function startManualScroll() {
   pendingIndex = undefined
 }
 
+onMounted(() => {
+  if (!initialIndex) return
+  frame = requestAnimationFrame(() => {
+    frame = 0
+    const slide = track.value?.children[initialIndex] as HTMLElement | undefined
+    if (slide) track.value?.scrollTo({ left: slide.offsetLeft, behavior: 'instant' })
+  })
+})
+
 onBeforeUnmount(() => {
   clearTimeout(settleTimer)
   if (frame) cancelAnimationFrame(frame)
@@ -93,7 +103,7 @@ onBeforeUnmount(() => {
             <img :src="photo.thumbnailUrl" alt="" loading="lazy" decoding="async">
           </span>
           <img :src="photo.imageUrl" :alt="photo.altText" decoding="async" :draggable="false"
-            :loading="eager && index === 0 ? 'eager' : 'lazy'" :fetchpriority="eager && index === 0 ? 'high' : undefined">
+            :loading="eager && index === initialIndex ? 'eager' : 'lazy'" :fetchpriority="eager && index === initialIndex ? 'high' : undefined">
         </component>
       </div>
     </div>
@@ -128,7 +138,7 @@ onBeforeUnmount(() => {
 
 .post-carousel--multiple .post-carousel-track {
   aspect-ratio: 4 / 5;
-  max-block-size: min(72svh, 680px);
+  max-block-size: min(72svh, 680px, var(--post-carousel-max-height, 680px));
   overflow-x: auto;
   overflow-y: hidden;
   overscroll-behavior-x: contain;

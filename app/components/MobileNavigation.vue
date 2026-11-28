@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Compass, House, Plus, UserRound } from '@lucide/vue'
+import { Compass, House, Inbox, Plus, UserRound } from '@lucide/vue'
 
 const route = useRoute()
 const { data: session } = await useAccount()
@@ -17,6 +17,9 @@ const isAccount = computed(() => route.path === profilePath.value || route.path.
     </NuxtLink>
     <NuxtLink to="/publicar" :aria-current="route.path === '/publicar' ? 'page' : undefined">
       <Plus :size="23" aria-hidden="true" /><span>Publicar</span>
+    </NuxtLink>
+    <NuxtLink v-if="session?.account" to="/recibidos" :aria-current="route.path === '/recibidos' ? 'page' : undefined">
+      <Inbox :size="21" aria-hidden="true" /><span>Recibidos</span>
     </NuxtLink>
     <NuxtLink :to="profilePath" :aria-current="isAccount ? 'page' : undefined">
       <ProfileAvatar v-if="session?.account?.avatarUrl" :src="session.account.avatarUrl" />

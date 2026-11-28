@@ -4,7 +4,7 @@ import { DatabaseSync } from 'node:sqlite'
 import type { H3Event } from 'h3'
 import { demoPosts, demoProfile } from './demo-gallery'
 
-const schemaVersion = 7
+const schemaVersion = 8
 const schema = `
   CREATE TABLE profiles (
     id TEXT PRIMARY KEY NOT NULL,
@@ -188,6 +188,21 @@ async function openDatabase(event: H3Event) {
           batch_id TEXT NOT NULL,
           PRIMARY KEY (post_id, position)
         ) STRICT;
+      `)
+      if (lockedVersion < 8) db.exec(`
+        CREATE TABLE photo_shares (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          post_id TEXT NOT NULL REFERENCES posts(id) ON DELETE CASCADE,
+          photo_key TEXT NOT NULL,
+          sender_id TEXT NOT NULL REFERENCES accounts(profile_id) ON DELETE CASCADE,
+          recipient_id TEXT NOT NULL REFERENCES accounts(profile_id) ON DELETE CASCADE,
+          request_id TEXT NOT NULL,
+          created_at TEXT NOT NULL,
+          UNIQUE (sender_id, request_id),
+          CHECK (sender_id <> recipient_id)
+        ) STRICT;
+        CREATE INDEX photo_shares_inbox_idx ON photo_shares (recipient_id, id DESC);
+        CREATE INDEX photo_shares_post_idx ON photo_shares (post_id);
       `)
       db.exec(`PRAGMA user_version = ${schemaVersion}`)
       db.exec('COMMIT')
